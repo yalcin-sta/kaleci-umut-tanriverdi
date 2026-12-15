@@ -125,7 +125,10 @@
         <p>İlk şut 1.35 saniyede gelir; her kurtarışla birlikte seviye atlar, şutlar hem hızlanır hem de daha fazla falso (yanal kavis) alır. Şutör her seferinde farklı bir açıdan (sol, orta, sağ) vurur, bu yüzden topun geliş yönü her atışta değişir. Geç kalırsan ya da yanlış bölgeye dalarsan gol yersin.</p>
 
         <h3>🤾 Uçan Kurtarışlar</h3>
-        <p>Umut uzak köşelere dalarken havaya sıçrayıp uçarak kurtarış yapar; şut ne kadar uzaksa sıçrama da o kadar büyük ve etkileyici olur.</p>
+        <p>Bir bölgeye her dalışında Umut <b>havaya sıçrayıp uçarak</b> dalar: önce zıplar, sonra yöne doğru süzülüp yere iner — her zıplama görünür ve ayakları yerden kesilir. Şut uzak bir köşeye geliyorsa sıçrama daha yüksek ve etkileyici olur. Zıplama her dalışta otomatik olarak gerçekleşir, ekstra tuşa gerek yoktur.</p>
+
+        <h3>🎯 Bol Kurtarışlı Tasarım</h3>
+        <p>Umut'un eldivenleri geniş bir alana yayılır: tam isabet etmesen bile komşu bölgeye zamanında dalman çoğu zaman yine <b>KURTARIŞ</b> sayılır. İlk şutlar yavaş ve az falsolu gelir, bu yüzden oyunun başında bolca kurtarış yapman kolaydır; seviye yükseldikçe şutlar kademeli olarak hızlanır.</p>
 
         <h3>🚀 Kurtarış Sonrası Bonus: Değaj / Elle Başlatma</h3>
         <p>Her kurtarıştan hemen sonra Umut topu elinde tutar ve rastgele <b>DEĞAJ</b> (topu ayakla uzağa atma) ya da <b>ELLE OYUN BAŞLATMA</b> (topu elle atarak oyunu başlatma) fırsatı doğar. Süre dolmadan dokun/tıkla ya da SPACE'e bas: başarılı olursan <b>+1 bonus puan</b> daha kazanırsın. Yani kurtarıştan sonraki her olumlu hareket de puan getirir!</p>
@@ -242,8 +245,10 @@
   let running = false;
   let keeper = {
     x: keeperIdle.x, y: keeperIdle.y, targetX: keeperIdle.x, targetY: keeperIdle.y,
+    diveFromX: keeperIdle.x, diveFromY: keeperIdle.y,
     diveZone: -1, diving: false, diveStart: 0, flightY: 0, flightT: 0,
   };
+  const JUMP_DURATION = 420; // kalecinin havaya sıçrayıp dalması için garanti süre (ms)
   let round = null; // {targetZone, startT, duration, curveSign, curveMag, startX, startY, resolved}
   let netRipple = { amp: 0, t: 0 };
   let resultTimer = 0;
@@ -258,8 +263,8 @@
 
   function newRound() {
     const targetZone = Math.floor(Math.random() * 6);
-    const duration = Math.max(1350 - (level - 1) * 85, 480);
-    const curveMag = Math.min(40 + level * 6, 150);
+    const duration = Math.max(1350 - (level - 1) * 55, 650);
+    const curveMag = Math.min(30 + level * 4, 110);
     const startOffset = SHOT_START_OFFSETS[Math.floor(Math.random() * SHOT_START_OFFSETS.length)];
     round = {
       targetZone,
@@ -281,6 +286,8 @@
     if (!round || round.resolved) return;
     keeper.diveZone = zoneIdx;
     keeper.diving = true;
+    keeper.diveFromX = keeper.x;
+    keeper.diveFromY = keeper.y;
     keeper.diveStart = performance.now();
     const z = zones[zoneIdx];
     keeper.targetX = z.cx;
@@ -419,8 +426,8 @@
   // kaleci görsel boyutu kale yüksekliğine göre ölçeklenir
   const KEEPER_SCALE = (goal.h / 280) * 1.5;
   // eldiven uzanma alanı (hitbox) - dalınan bölge ile topun geldiği bölge arasındaki
-  // bu mesafenin içindeyse kurtarış sayılır (genişletilmiş kapsama alanı)
-  const GLOVE_REACH = 150;
+  // bu mesafenin içindeyse kurtarış sayılır (bol kurtarış için geniş tutuldu)
+  const GLOVE_REACH = 230;
 
   function drawKeeper() {
     const { x, y } = keeper;
@@ -432,6 +439,18 @@
       angle *= 1 + (keeper.flightT || 0) * 0.5; // uçuş sırasında daha yatık/dinamik dalış pozu
     }
     const KS = KEEPER_SCALE;
+
+    // yerdeki gölge: havaya sıçradıkça küçülür, sıçramayı belirginleştirir
+    if (keeper.flightY > 1) {
+      ctx.save();
+      const shrink = Math.max(0.3, 1 - keeper.flightY / 140);
+      ctx.beginPath();
+      ctx.ellipse(x, y + 24 * KS, 20 * KS * shrink, 7 * KS * shrink, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fill();
+      ctx.restore();
+    }
+
     ctx.save();
     ctx.translate(x, y - (keeper.flightY || 0)); // dalış sıçraması (uçma özelliği)
     ctx.rotate(angle * 0.6);
@@ -450,10 +469,17 @@
     ctx.fillText(label, 0, labelY);
     ctx.restore();
 
-    // legs
+    // legs - havadayken (sıçrama sırasında) bacaklar geriye doğru uzanır, iniş sonrası normal durur
+    const airborne = keeper.diving && (keeper.flightT || 0) > 0.02 && (keeper.flightT || 0) < 0.98;
     ctx.fillStyle = '#222';
-    ctx.fillRect(-10 * KS, 18 * KS, 8 * KS, 22 * KS);
-    ctx.fillRect(2 * KS, 18 * KS, 8 * KS, 22 * KS);
+    if (airborne) {
+      const kick = (keeper.flightY || 0) * 0.5;
+      ctx.fillRect(-10 * KS, (18 * KS) - kick, 8 * KS, 20 * KS);
+      ctx.fillRect(2 * KS, (14 * KS) - kick * 1.3, 8 * KS, 20 * KS);
+    } else {
+      ctx.fillRect(-10 * KS, 18 * KS, 8 * KS, 22 * KS);
+      ctx.fillRect(2 * KS, 18 * KS, 8 * KS, 22 * KS);
+    }
 
     // body jersey
     ctx.fillStyle = '#39ff6a';
@@ -650,20 +676,23 @@
     drawNet();
     drawPosts();
 
-    // keeper movement toward target (hızlandırılmış dalış tepkisi)
-    keeper.x += (keeper.targetX - keeper.x) * Math.min(1, dt * 20);
-    keeper.y += (keeper.targetY - keeper.y) * Math.min(1, dt * 20);
-
-    // uçuş efekti: dalış anında kısa bir sıçrama/parabol (kalecinin uçma özelliği)
-    if (keeper.diving && keeper.diveStart) {
-      const ft = Math.min(1, (now - keeper.diveStart) / 380);
+    // kaleci hareketi: dalarken garantili bir sıçrama/uçuş hareketi ile hedefe gider,
+    // dalmıyorken (bekleme/dönüş) hızlı yumuşak geçiş kullanır
+    const jumpElapsed = keeper.diveStart ? now - keeper.diveStart : Infinity;
+    if (keeper.diving && jumpElapsed < JUMP_DURATION) {
+      const ft = jumpElapsed / JUMP_DURATION;
+      const easeX = 1 - Math.pow(1 - ft, 2); // ease-out: dalış ivmeli başlar, yumuşak biter
+      keeper.x = keeper.diveFromX + (keeper.targetX - keeper.diveFromX) * easeX;
+      keeper.y = keeper.diveFromY + (keeper.targetY - keeper.diveFromY) * easeX;
       const dist = Math.hypot(keeper.targetX - keeperIdle.x, keeper.targetY - keeperIdle.y);
-      const jumpHeight = Math.min(75, dist * 0.35);
+      const jumpHeight = Math.max(45, Math.min(130, dist * 0.55 + 30));
       keeper.flightY = Math.sin(ft * Math.PI) * jumpHeight;
       keeper.flightT = ft;
     } else {
+      keeper.x += (keeper.targetX - keeper.x) * Math.min(1, dt * 20);
+      keeper.y += (keeper.targetY - keeper.y) * Math.min(1, dt * 20);
       keeper.flightY = 0;
-      keeper.flightT = 0;
+      keeper.flightT = keeper.diving ? 1 : 0;
     }
 
     if (running) {
