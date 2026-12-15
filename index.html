@@ -101,8 +101,11 @@
       <button class="btn" id="btnStart">▶ Başla</button>
       <button class="btn secondary" id="btnHow">❓ Nasıl Oynanır?</button>
       <div id="howto" class="hidden">
-        <h3>🎮 Kontroller</h3>
-        <p>Kalenin 6 bölgesinden birine dalarak topu kurtarmaya çalış:</p>
+        <h3>🥅 Amaç</h3>
+        <p>Umut Tanrıverdi'yi penaltı noktasından gelen şutlara karşı doğru bölgeye daldırıp kaleyi gole kapat. Ne kadar çok art arda kurtarırsan serin ve skorun o kadar yükselir.</p>
+
+        <h3>🎮 Kontroller (Klavye)</h3>
+        <p>Kalenin 6 bölgesinden birine dal:</p>
         <div class="zonegrid">
           <div>Üst-Sol<br><b>Q / 7</b></div>
           <div>Üst-Orta<br><b>W / ↑ / 8</b></div>
@@ -111,12 +114,24 @@
           <div>Alt-Orta<br><b>S / ↓ / 2</b></div>
           <div>Alt-Sağ<br><b>D / → / 3</b></div>
         </div>
-        <p>📱 <b>Mobil / Fare:</b> Kale içinde kurtarmak istediğin bölgeye dokun ya da tıkla, Umut o yöne dalsın.</p>
-        <h3>⚽ Kurallar</h3>
-        <p>- Topun geleceği bölgeyi önceden kestirip zamanında doğru yöne dal.<br>
-        - Doğru bölgeye dalarsan <b>KURTARIŞ</b> olur, skorun ve serin artar.<br>
-        - Yanlış bölgeye dalar ya da hiç dalmazsan <span id="resetstreak">GOL</span> yersin ve serin sıfırlanır.<br>
-        - Her kurtarışta şutlar biraz daha hızlanır ve daha fazla falso alır!</p>
+
+        <h3>📱 Dokunmatik / Fare</h3>
+        <p>Kale içinde kurtarmak istediğin bölgeye parmağınla dokun ya da fareyle tıkla; Umut anında o yöne atlar. Karar değiştirmek istersen top gelene kadar istediğin kadar bölge değiştirebilirsin, son dokunuşun geçerli olur.</p>
+
+        <h3>🧤 Eldiven Menzili</h3>
+        <p>Umut'un eldivenleri dalındığı bölgenin biraz dışına da uzanır: tam isabet olmasa bile topa yakın bir bölgeye zamanında dalarsan yine <b>KURTARIŞ</b> sayılabilir. Şut ne kadar köşeye yakınsa menzil payı o kadar daralır.</p>
+
+        <h3>⚡ Zorlaşan Şutlar</h3>
+        <p>İlk şut 1.35 saniyede gelir; her kurtarışla birlikte seviye atlar, şutlar hem hızlanır hem de daha fazla falso (yanal kavis) alır. Geç kalırsan ya da yanlış bölgeye dalarsan gol yersin.</p>
+
+        <h3>🏆 Puanlama</h3>
+        <p>- Doğru/menzil içindeki bölgeye dalarsan <b>KURTARIŞ</b>: Skor +1, Seri +1.<br>
+        - Yanlış bölgeye dalar ya da hiç dalmazsan <span id="resetstreak">GOL</span> yersin: Seri sıfırlanır, skor korunur.<br>
+        - En uzun serin ekranın üstünde <b>REKOR</b> olarak saklanır.</p>
+
+        <h3>💡 İpucu</h3>
+        <p>Topun çıkış anındaki yönüne ve falso kavisine dikkat et; hızlı seviyelerde erken karar vermek, son anda yön değiştirmekten daha güvenlidir.</p>
+
         <button class="btn" id="btnCloseHow" style="margin-top:8px;">Kapat</button>
       </div>
     </div>
