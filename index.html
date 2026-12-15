@@ -121,11 +121,18 @@
         <h3>🧤 Eldiven Menzili</h3>
         <p>Umut'un eldivenleri dalındığı bölgenin biraz dışına da uzanır: tam isabet olmasa bile topa yakın bir bölgeye zamanında dalarsan yine <b>KURTARIŞ</b> sayılabilir. Şut ne kadar köşeye yakınsa menzil payı o kadar daralır.</p>
 
-        <h3>⚡ Zorlaşan Şutlar</h3>
-        <p>İlk şut 1.35 saniyede gelir; her kurtarışla birlikte seviye atlar, şutlar hem hızlanır hem de daha fazla falso (yanal kavis) alır. Geç kalırsan ya da yanlış bölgeye dalarsan gol yersin.</p>
+        <h3>⚡ Zorlaşan ve Farklı Açılardan Gelen Şutlar</h3>
+        <p>İlk şut 1.35 saniyede gelir; her kurtarışla birlikte seviye atlar, şutlar hem hızlanır hem de daha fazla falso (yanal kavis) alır. Şutör her seferinde farklı bir açıdan (sol, orta, sağ) vurur, bu yüzden topun geliş yönü her atışta değişir. Geç kalırsan ya da yanlış bölgeye dalarsan gol yersin.</p>
+
+        <h3>🤾 Uçan Kurtarışlar</h3>
+        <p>Umut uzak köşelere dalarken havaya sıçrayıp uçarak kurtarış yapar; şut ne kadar uzaksa sıçrama da o kadar büyük ve etkileyici olur.</p>
+
+        <h3>🚀 Kurtarış Sonrası Bonus: Değaj / Elle Başlatma</h3>
+        <p>Her kurtarıştan hemen sonra Umut topu elinde tutar ve rastgele <b>DEĞAJ</b> (topu ayakla uzağa atma) ya da <b>ELLE OYUN BAŞLATMA</b> (topu elle atarak oyunu başlatma) fırsatı doğar. Süre dolmadan dokun/tıkla ya da SPACE'e bas: başarılı olursan <b>+1 bonus puan</b> daha kazanırsın. Yani kurtarıştan sonraki her olumlu hareket de puan getirir!</p>
 
         <h3>🏆 Puanlama</h3>
         <p>- Doğru/menzil içindeki bölgeye dalarsan <b>KURTARIŞ</b>: Skor +1, Seri +1.<br>
+        - Kurtarış sonrası değaj/elle başlatmayı zamanında yaparsan: <b>+1 bonus puan</b> daha.<br>
         - Yanlış bölgeye dalar ya da hiç dalmazsan <span id="resetstreak">GOL</span> yersin: Seri sıfırlanır, skor korunur.<br>
         - En uzun serin ekranın üstünde <b>REKOR</b> olarak saklanır.</p>
 
@@ -205,6 +212,16 @@
     tone(300, 0, 0.3, 'sawtooth', 0.15, 120);
     noiseBurst(0.05, 0.9, 0.1, 500); // crowd groan
   }
+  function playDegaj() {
+    if (!actx) return;
+    tone(180, 0, 0.14, 'square', 0.22, 90);
+    noiseBurst(0.02, 0.2, 0.14, 1200);
+  }
+  function playThrow() {
+    if (!actx) return;
+    tone(520, 0, 0.26, 'sine', 0.14, 900);
+    noiseBurst(0.05, 0.3, 0.06, 2400);
+  }
 
   // ---------- Goal geometry ----------
   const goal = { x: 150, y: 60, w: 600, h: 280 };
@@ -223,22 +240,35 @@
   let score = 0, streak = 0, best = 0;
   let level = 1;
   let running = false;
-  let keeper = { x: keeperIdle.x, y: keeperIdle.y, targetX: keeperIdle.x, targetY: keeperIdle.y, diveZone: -1, diving: false };
-  let round = null; // {targetZone, startT, duration, curveSign, curveMag, resolved}
+  let keeper = {
+    x: keeperIdle.x, y: keeperIdle.y, targetX: keeperIdle.x, targetY: keeperIdle.y,
+    diveZone: -1, diving: false, diveStart: 0, flightY: 0, flightT: 0,
+  };
+  let round = null; // {targetZone, startT, duration, curveSign, curveMag, startX, startY, resolved}
   let netRipple = { amp: 0, t: 0 };
   let resultTimer = 0;
   let idleSwayT = 0;
+  // phase: 'playing' (şut geliyor) -> 'result' (kutlama/üzüntü duraklaması) -> 'bonus' (kurtarış sonrası değaj/elle başlatma) -> tekrar 'playing'
+  let phase = 'playing';
+  let pendingBonus = false;
+  let bonusAction = null; // {type:'degaj'|'elle', start, duration, done, success, endAt}
+
+  // değişik açılardan gelen şutlar için farklı başlangıç (şutör) konumları
+  const SHOT_START_OFFSETS = [-220, -140, 0, 140, 220];
 
   function newRound() {
     const targetZone = Math.floor(Math.random() * 6);
     const duration = Math.max(1350 - (level - 1) * 85, 480);
     const curveMag = Math.min(40 + level * 6, 150);
+    const startOffset = SHOT_START_OFFSETS[Math.floor(Math.random() * SHOT_START_OFFSETS.length)];
     round = {
       targetZone,
       t0: performance.now(),
       duration,
       curveSign: Math.random() < 0.5 ? -1 : 1,
       curveMag,
+      startX: centerX + startOffset,
+      startY: H - 60 + (Math.random() * 20 - 10),
       resolved: false,
     };
     keeper.diveZone = -1;
@@ -251,9 +281,39 @@
     if (!round || round.resolved) return;
     keeper.diveZone = zoneIdx;
     keeper.diving = true;
+    keeper.diveStart = performance.now();
     const z = zones[zoneIdx];
     keeper.targetX = z.cx;
     keeper.targetY = z.cy + 20;
+  }
+
+  function startBonusAction() {
+    bonusAction = {
+      type: Math.random() < 0.5 ? 'degaj' : 'elle',
+      start: performance.now(),
+      duration: 1300,
+      done: false,
+      success: false,
+      endAt: 0,
+    };
+    phase = 'bonus';
+  }
+
+  function triggerBonusSuccess() {
+    if (!bonusAction || bonusAction.done) return false;
+    bonusAction.done = true;
+    bonusAction.success = true;
+    bonusAction.endAt = performance.now();
+    score += 1;
+    updateHud();
+    if (bonusAction.type === 'degaj') {
+      showBanner('+1 DEĞAJ!', 'save');
+      playDegaj();
+    } else {
+      showBanner('+1 ELLE BAŞLAT!', 'save');
+      playThrow();
+    }
+    return true;
   }
 
   const keyMap = {
@@ -266,6 +326,11 @@
   };
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
+    if (phase === 'bonus') {
+      e.preventDefault();
+      triggerBonusSuccess();
+      return;
+    }
     if (k in keyMap) {
       e.preventDefault();
       diveTo(keyMap[k]);
@@ -292,6 +357,7 @@
   function handlePointer(e) {
     if (!running) return;
     e.preventDefault();
+    if (phase === 'bonus') { triggerBonusSuccess(); return; }
     const p = canvasPointFromEvent(e);
     diveTo(pointerToZone(p.x, p.y));
   }
@@ -363,10 +429,11 @@
     if (z && keeper.diving) {
       const dx = z.cx - keeperIdle.x;
       angle = Math.max(-0.9, Math.min(0.9, dx / 260));
+      angle *= 1 + (keeper.flightT || 0) * 0.5; // uçuş sırasında daha yatık/dinamik dalış pozu
     }
     const KS = KEEPER_SCALE;
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(x, y - (keeper.flightY || 0)); // dalış sıçraması (uçma özelliği)
     ctx.rotate(angle * 0.6);
 
     // label above head
@@ -438,7 +505,7 @@
   function ballPosition(round, now) {
     const t = Math.min(1, (now - round.t0) / round.duration);
     const z = zones[round.targetZone];
-    const startX = centerX, startY = H - 60;
+    const startX = round.startX, startY = round.startY; // değişik açılardan gelen şutlar
     const endX = z.cx, endY = z.cy;
     const ease = t; // linear timing feels more "shot-like"
     const curve = round.curveSign * round.curveMag * Math.sin(ease * Math.PI);
@@ -515,7 +582,56 @@
       netRipple.amp = 14; netRipple.t = 0;
     }
     updateHud();
+    pendingBonus = saved; // kurtarış sonrası olumlu hareket (değaj/elle başlatma) fırsatı
     resultTimer = 1;
+    phase = 'result';
+  }
+
+  // ---------- Kurtarış sonrası bonus: Değaj / Elle Oyun Başlatma ----------
+  function drawBonusBall(now) {
+    const handX = keeper.x, handY = keeper.y - 30 * KEEPER_SCALE - (keeper.flightY || 0);
+    let bx = handX, by = handY, scale = 0.8;
+    if (bonusAction.success) {
+      const p = Math.min(1, (now - bonusAction.endAt) / 500);
+      if (bonusAction.type === 'degaj') {
+        bx = handX + p * 130;
+        by = handY - p * 260;
+      } else {
+        bx = handX + p * 230;
+        by = handY + p * 15;
+      }
+      scale = Math.max(0.15, 0.8 - p * 0.6);
+    } else if (bonusAction.done) {
+      return;
+    }
+    drawBall(bx, by, scale, now);
+  }
+
+  function drawBonusPrompt(now) {
+    const elapsed = now - bonusAction.start;
+    const remain = Math.max(0, bonusAction.duration - elapsed);
+    drawBonusBall(now);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 20px Segoe UI, Arial';
+    if (!bonusAction.done) {
+      const label = bonusAction.type === 'degaj'
+        ? '⚡ DEĞAJ İÇİN DOKUN / SPACE!'
+        : '🖐 ELLE BAŞLAT İÇİN DOKUN / SPACE!';
+      ctx.globalAlpha = 0.7 + 0.3 * Math.sin(now * 0.01);
+      ctx.fillStyle = '#ffe066';
+      ctx.fillText(label, centerX, goal.y + goal.h + 38);
+      ctx.globalAlpha = 1;
+      const barW = 220;
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.fillRect(centerX - barW / 2, goal.y + goal.h + 50, barW, 8);
+      ctx.fillStyle = '#ffe066';
+      ctx.fillRect(centerX - barW / 2, goal.y + goal.h + 50, barW * (remain / bonusAction.duration), 8);
+    } else {
+      ctx.fillStyle = bonusAction.success ? '#5bff7a' : '#ff8a8a';
+      ctx.fillText(bonusAction.success ? '+1 PUAN!' : 'KAÇTI!', centerX, goal.y + goal.h + 38);
+    }
+    ctx.restore();
   }
 
   // ---------- Main loop ----------
@@ -538,10 +654,41 @@
     keeper.x += (keeper.targetX - keeper.x) * Math.min(1, dt * 20);
     keeper.y += (keeper.targetY - keeper.y) * Math.min(1, dt * 20);
 
+    // uçuş efekti: dalış anında kısa bir sıçrama/parabol (kalecinin uçma özelliği)
+    if (keeper.diving && keeper.diveStart) {
+      const ft = Math.min(1, (now - keeper.diveStart) / 380);
+      const dist = Math.hypot(keeper.targetX - keeperIdle.x, keeper.targetY - keeperIdle.y);
+      const jumpHeight = Math.min(75, dist * 0.35);
+      keeper.flightY = Math.sin(ft * Math.PI) * jumpHeight;
+      keeper.flightT = ft;
+    } else {
+      keeper.flightY = 0;
+      keeper.flightT = 0;
+    }
+
     if (running) {
-      if (resultTimer > 0) {
+      if (phase === 'result') {
         resultTimer -= dt;
+        drawKeeper();
         if (resultTimer <= 0) {
+          if (pendingBonus) {
+            startBonusAction();
+          } else {
+            phase = 'playing';
+            newRound();
+          }
+        }
+      } else if (phase === 'bonus') {
+        if (!bonusAction.done && now - bonusAction.start > bonusAction.duration) {
+          bonusAction.done = true;
+          bonusAction.success = false;
+          bonusAction.endAt = now;
+        }
+        drawKeeper();
+        drawBonusPrompt(now);
+        if (bonusAction.done && now - bonusAction.endAt > 700) {
+          bonusAction = null;
+          phase = 'playing';
           newRound();
         }
       } else if (round) {
@@ -583,6 +730,7 @@
     startScreen.classList.add('hidden');
     running = true;
     score = 0; streak = 0; level = 1;
+    phase = 'playing'; pendingBonus = false; bonusAction = null;
     updateHud();
     playWhistle();
     newRound();
