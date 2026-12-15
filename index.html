@@ -3,584 +3,560 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Kaleci Umut - Penaltı Kurtarış</title>
+<title>Kaleci Umut Tanrıverdi - Penaltı Kurtarış</title>
 <style>
-  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0b3d1a;
-    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;}
-  #game{display:block;width:100%;height:100%;background:#1a7a33;}
-  #startScreen{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 20%,#1c5c30,#06230f 75%);
-    color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
-    padding:22px 18px 30px;overflow-y:auto;box-sizing:border-box;text-align:center;}
-  #startScreen h1{margin:10px 0 2px;font-size:1.7rem;color:#ffd84d;text-shadow:0 2px 6px rgba(0,0,0,.5);}
-  #startScreen .sub{font-size:.85rem;color:#bfe8c9;margin-bottom:16px;}
-  .guide{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:16px;
-    padding:14px 16px;max-width:430px;width:100%;box-sizing:border-box;margin-bottom:16px;}
-  .guide h2{font-size:1rem;color:#8fe3a8;margin:0 0 8px;}
-  .guide p{font-size:.82rem;line-height:1.55;color:#eafaf0;margin:6px 0;text-align:left;}
-  .guide .zones{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0;max-width:260px;margin-left:auto;margin-right:auto;}
-  .guide .zones div{background:rgba(255,255,255,.1);border-radius:8px;padding:7px 4px;font-size:.68rem;font-weight:700;}
-  #startBtn{background:linear-gradient(135deg,#ffd84d,#f5a623);border:none;color:#2b1a00;font-weight:800;
-    font-size:1.05rem;padding:14px 38px;border-radius:30px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.4);margin-top:4px;}
-  #startBtn:active{transform:scale(.97);}
-  #hud{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;
-    padding:10px 14px;pointer-events:none;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.6);box-sizing:border-box;}
-  #hud .box{background:rgba(0,0,0,.35);border-radius:12px;padding:6px 12px;font-size:.8rem;min-width:70px;text-align:center;}
-  #hud .box b{display:block;font-size:1.15rem;}
-  #msgFlash{position:fixed;top:38%;left:50%;transform:translate(-50%,-50%) scale(.6);z-index:15;
-    font-size:2.1rem;font-weight:900;color:#fff;text-shadow:0 4px 14px rgba(0,0,0,.7);opacity:0;pointer-events:none;
-    transition:transform .18s ease, opacity .18s ease;}
-  #msgFlash.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
-  #msgFlash.save{color:#5cf29a;}
-  #msgFlash.goal{color:#ff6b6b;}
-  #pauseHint{position:fixed;bottom:10px;left:0;right:0;text-align:center;color:rgba(255,255,255,.65);
-    font-size:.7rem;z-index:10;pointer-events:none;}
-  #gameOverScreen{position:fixed;inset:0;z-index:25;background:rgba(2,15,6,.88);color:#fff;
-    display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;box-sizing:border-box;}
-  #gameOverScreen.show{display:flex;}
-  #gameOverScreen h2{color:#ff6b6b;font-size:1.6rem;margin:0 0 6px;}
-  #gameOverScreen .stat{font-size:1rem;margin:4px 0;color:#eafaf0;}
-  #gameOverScreen .stat b{color:#ffd84d;}
-  #retryBtn{margin-top:18px;background:linear-gradient(135deg,#8fe3a8,#2fae5a);border:none;color:#06230f;
-    font-weight:800;font-size:1rem;padding:12px 32px;border-radius:30px;cursor:pointer;}
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at top, #1b3a1f 0%, #07140a 70%);
+    font-family: 'Segoe UI', Arial, sans-serif; color: #fff;
+    touch-action: none;
+  }
+  #app {
+    position: relative; width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #stage {
+    position: relative; width: 100%; max-width: 920px;
+    aspect-ratio: 900 / 560;
+    margin: 0 auto;
+  }
+  canvas#game {
+    display: block; width: 100%; height: 100%;
+    background: linear-gradient(#2d6b32, #1e4a22);
+    border-radius: 10px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    touch-action: none;
+  }
+  #hud {
+    position: absolute; top: 10px; left: 0; right: 0;
+    display: flex; justify-content: space-between; padding: 0 16px;
+    pointer-events: none; font-weight: 700; text-shadow: 0 2px 4px #000;
+    font-size: clamp(13px, 2.4vw, 18px);
+  }
+  #hud span.v { color: #ffe066; }
+  #banner {
+    position: absolute; top: 46%; left: 50%; transform: translate(-50%,-50%) scale(0.8);
+    font-size: clamp(22px, 6vw, 46px); font-weight: 900; letter-spacing: 1px;
+    text-shadow: 0 4px 10px rgba(0,0,0,0.7);
+    opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
+    white-space: nowrap;
+  }
+  #banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  #banner.save { color: #5bff7a; }
+  #banner.goal { color: #ff5b5b; }
+
+  .overlay {
+    position: absolute; inset: 0; z-index: 10;
+    background: rgba(2, 10, 4, 0.88);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; border-radius: 10px; gap: 14px;
+  }
+  .overlay h1 {
+    margin: 0; font-size: clamp(22px, 5.5vw, 38px); color: #ffe066;
+    text-shadow: 0 3px 0 #7a5c00;
+  }
+  .overlay p.sub { margin: 0; opacity: .85; font-size: clamp(12px, 3vw, 15px); max-width: 520px; }
+  .btn {
+    font-size: clamp(14px, 3.4vw, 18px); font-weight: 700; padding: 12px 28px;
+    border-radius: 30px; border: none; cursor: pointer; color: #07140a;
+    background: linear-gradient(#ffe066, #ffb300); box-shadow: 0 4px 0 #a76e00;
+    transition: transform .08s;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a76e00; }
+  .btn.secondary {
+    background: linear-gradient(#5bd1ff, #1e90ff); box-shadow: 0 4px 0 #0b5fa5; color: #052238;
+  }
+  #howto {
+    max-width: 560px; text-align: left; font-size: clamp(12px, 2.8vw, 15px);
+    background: rgba(255,255,255,0.06); padding: 14px 18px; border-radius: 10px;
+    line-height: 1.55; max-height: 55vh; overflow-y: auto;
+  }
+  #howto h3 { margin: 10px 0 4px; color: #ffe066; font-size: 1.05em; }
+  #howto .zonegrid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 0;
+  }
+  #howto .zonegrid div {
+    background: rgba(255,255,255,0.08); border-radius: 6px; padding: 6px 2px;
+    text-align: center; font-size: 0.85em;
+  }
+  #resetstreak { color: #ff8a8a; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
-
-<canvas id="game"></canvas>
-
-<div id="hud" style="display:none;">
-  <div class="box">SKOR<b id="scoreVal">0</b></div>
-  <div class="box">SERİ<b id="streakVal">0</b></div>
-  <div class="box">EN İYİ<b id="bestVal">0</b></div>
-</div>
-
-<div id="msgFlash"></div>
-<div id="pauseHint" style="display:none;">Dokun / Tıkla ya da Ok-WASD-QE ile dal!</div>
-
-<div id="startScreen">
-  <h1>🧤 KALECİ UMUT</h1>
-  <div class="sub">Penaltı Kurtarış Oyunu</div>
-
-  <div class="guide">
-    <h2>Nasıl Oynanır?</h2>
-    <p>Rakip her turda kaleye farklı bir bölgeye, giderek hızlanan ve <b>falso</b> alan bir şut çeker. Topun kaleye varmasından önce doğru bölgeye dalarak kurtarış yap!</p>
-    <p><b>6 Bölge:</b></p>
-    <div class="zones">
-      <div>Üst-Sol</div><div>Üst-Orta</div><div>Üst-Sağ</div>
-      <div>Alt-Sol</div><div>Alt-Orta</div><div>Alt-Sağ</div>
+<div id="app">
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <div id="hud">
+      <span>SKOR: <span class="v" id="hudScore">0</span></span>
+      <span>SERİ: <span class="v" id="hudStreak">0</span></span>
+      <span>REKOR: <span class="v" id="hudBest">0</span></span>
     </div>
-    <p><b>Dokunmatik / Fare:</b> Kalenin ilgili bölgesine dokun veya tıkla.</p>
-    <p><b>Klavye (WASD+QE):</b> Q=Üst-Sol, W=Üst-Orta, E=Üst-Sağ, A=Alt-Sol, S=Alt-Orta, D=Alt-Sağ.</p>
-    <p><b>Klavye (Ok Tuşları):</b> ↑=Üst-Orta, ↓=Alt-Orta, ↑+←=Üst-Sol, ↑+→=Üst-Sağ, ↓+←=Alt-Sol, ↓+→=Alt-Sağ.</p>
-    <p>Her kurtarışta skorun ve serin artar, gol yersen seri sıfırlanır. Kaçırdığın her 3 golde can biter — en yüksek serini kır!</p>
+    <div id="banner"></div>
+
+    <div class="overlay" id="startScreen">
+      <h1>🧤 KALECİ UMUT TANRIVERDİ</h1>
+      <p class="sub">Penaltı atışlarını kurtar, serini büyüt! Şutlar giderek hızlanır ve falso alır.</p>
+      <button class="btn" id="btnStart">▶ Başla</button>
+      <button class="btn secondary" id="btnHow">❓ Nasıl Oynanır?</button>
+      <div id="howto" class="hidden">
+        <h3>🎮 Kontroller</h3>
+        <p>Kalenin 6 bölgesinden birine dalarak topu kurtarmaya çalış:</p>
+        <div class="zonegrid">
+          <div>Üst-Sol<br><b>Q / 7</b></div>
+          <div>Üst-Orta<br><b>W / ↑ / 8</b></div>
+          <div>Üst-Sağ<br><b>E / 9</b></div>
+          <div>Alt-Sol<br><b>A / ← / 1</b></div>
+          <div>Alt-Orta<br><b>S / ↓ / 2</b></div>
+          <div>Alt-Sağ<br><b>D / → / 3</b></div>
+        </div>
+        <p>📱 <b>Mobil / Fare:</b> Kale içinde kurtarmak istediğin bölgeye dokun ya da tıkla, Umut o yöne dalsın.</p>
+        <h3>⚽ Kurallar</h3>
+        <p>- Topun geleceği bölgeyi önceden kestirip zamanında doğru yöne dal.<br>
+        - Doğru bölgeye dalarsan <b>KURTARIŞ</b> olur, skorun ve serin artar.<br>
+        - Yanlış bölgeye dalar ya da hiç dalmazsan <span id="resetstreak">GOL</span> yersin ve serin sıfırlanır.<br>
+        - Her kurtarışta şutlar biraz daha hızlanır ve daha fazla falso alır!</p>
+        <button class="btn" id="btnCloseHow" style="margin-top:8px;">Kapat</button>
+      </div>
+    </div>
   </div>
-
-  <button id="startBtn">⚽ OYUNA BAŞLA</button>
-</div>
-
-<div id="gameOverScreen">
-  <h2>MAÇ BİTTİ</h2>
-  <div class="stat">Skor: <b id="finalScore">0</b></div>
-  <div class="stat">En Uzun Seri: <b id="finalStreak">0</b></div>
-  <div class="stat">En İyi Seri (Rekor): <b id="finalBest">0</b></div>
-  <button id="retryBtn">🔁 TEKRAR OYNA</button>
 </div>
 
 <script>
-(function(){
-"use strict";
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+  const W = 900, H = 560;
+  canvas.width = W; canvas.height = H;
 
-/* ====================== TEMEL KURULUM ====================== */
-var canvas = document.getElementById("game");
-var ctx = canvas.getContext("2d");
-var DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
-var W = 0, H = 0;
-
-function resize(){
-  W = window.innerWidth;
-  H = window.innerHeight;
-  canvas.width = W * DPR;
-  canvas.height = H * DPR;
-  canvas.style.width = W + "px";
-  canvas.style.height = H + "px";
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  layoutGoal();
-}
-window.addEventListener("resize", resize);
-window.addEventListener("orientationchange", function(){ setTimeout(resize, 200); });
-
-/* ====================== SES (WEB AUDIO) ====================== */
-var audioCtx = null;
-function ensureAudio(){
-  if(!audioCtx){
-    try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){}
-  } else if(audioCtx.state === "suspended"){
-    audioCtx.resume();
+  function resize() {
+    canvas.style.width = stage.clientWidth + 'px';
+    canvas.style.height = stage.clientHeight + 'px';
   }
-}
-function tone(freq, dur, type, vol, delay, slideTo){
-  if(!audioCtx) return;
-  var t0 = audioCtx.currentTime + (delay || 0);
-  var osc = audioCtx.createOscillator();
-  var gain = audioCtx.createGain();
-  osc.type = type || "sine";
-  osc.frequency.setValueAtTime(freq, t0);
-  if(slideTo) osc.frequency.linearRampToValueAtTime(slideTo, t0 + dur);
-  gain.gain.setValueAtTime(0, t0);
-  gain.gain.linearRampToValueAtTime(vol || 0.2, t0 + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  osc.start(t0); osc.stop(t0 + dur + 0.02);
-}
-function whistleSound(){
-  tone(2200, 0.18, "square", 0.18, 0, 2600);
-  tone(2200, 0.18, "square", 0.12, 0.22, 2600);
-}
-function saveSound(){
-  tone(520, 0.08, "square", 0.22, 0);
-  tone(820, 0.18, "triangle", 0.22, 0.06, 1200);
-  tone(1400, 0.12, "sine", 0.15, 0.16);
-}
-function goalSound(){
-  tone(260, 0.5, "sawtooth", 0.22, 0, 90);
-  tone(140, 0.4, "square", 0.15, 0.05, 60);
-}
-function kickSound(){
-  tone(160, 0.07, "square", 0.18, 0);
-}
+  window.addEventListener('resize', resize);
+  resize();
 
-/* ====================== OYUN DURUMU ====================== */
-var STATE = { START:0, READY:1, SHOOT:2, RESULT:3, OVER:4 };
-var state = STATE.START;
-
-var score = 0, streak = 0, best = 0, misses = 0, round = 0;
-try{ best = parseInt(localStorage.getItem("kaleci_umut_best") || "0", 10) || 0; }catch(e){}
-
-var goal = { x:0, y:0, w:0, h:0 };
-function layoutGoal(){
-  var gw = Math.min(W * 0.86, 520);
-  var gh = gw * 0.55;
-  if(gh > H * 0.52){ gh = H * 0.52; gw = gh / 0.55; }
-  goal.w = gw; goal.h = gh;
-  goal.x = (W - gw) / 2;
-  goal.y = H * 0.14;
-}
-
-function zoneCenter(row, col){
-  var cw = goal.w / 3, ch = goal.h / 2;
-  return { x: goal.x + cw * (col + 0.5), y: goal.y + ch * (row + 0.5) };
-}
-var ZONE_NAMES = ["Üst-Sol","Üst-Orta","Üst-Sağ","Alt-Sol","Alt-Orta","Alt-Sağ"];
-function zoneRowCol(idx){ return { row: idx < 3 ? 0 : 1, col: idx % 3 }; }
-
-var keeper = { row:1, col:1, curX:0, curY:0, targetX:0, targetY:0, diving:false, diveStart:0, diveDur:220, restAt:0, lastZone:-1 };
-function keeperIdlePos(){
-  var c = zoneCenter(0.5 /*between rows*/, 1);
-  return { x: c.x, y: goal.y + goal.h * 0.92 };
-}
-
-var ball = null; // active shot
-var netImpulse = 0, netImpulseAt = 0;
-var shakeT = 0, shakeMag = 0;
-
-/* ====================== GİRİŞ (TUŞ/DOKUNMA) ====================== */
-var pressedArrows = { up:false, down:false, left:false, right:false };
-
-function diveTo(zoneIdx){
-  if(state !== STATE.READY && state !== STATE.SHOOT) return;
-  if(keeper.diving) return;
-  var rc = zoneRowCol(zoneIdx);
-  var c = zoneCenter(rc.row, rc.col);
-  keeper.row = rc.row; keeper.col = rc.col;
-  keeper.targetX = c.x; keeper.targetY = c.y;
-  keeper.diving = true;
-  keeper.diveStart = performance.now();
-  keeper.lastZone = zoneIdx;
-  evaluateDive(zoneIdx);
-}
-
-function keyZone(code){
-  switch(code){
-    case "KeyQ": return 0; case "KeyW": return 1; case "KeyE": return 2;
-    case "KeyA": return 3; case "KeyS": return 4; case "KeyD": return 5;
+  // ---------- Audio ----------
+  let actx = null;
+  function ensureAudio() {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
   }
-  return -1;
-}
-
-window.addEventListener("keydown", function(ev){
-  if(state === STATE.START) return;
-  var code = ev.code;
-  var z = keyZone(code);
-  if(z >= 0){ diveTo(z); return; }
-  var changed = false;
-  if(code === "ArrowUp"){ pressedArrows.up = true; changed = true; }
-  else if(code === "ArrowDown"){ pressedArrows.down = true; changed = true; }
-  else if(code === "ArrowLeft"){ pressedArrows.left = true; changed = true; }
-  else if(code === "ArrowRight"){ pressedArrows.right = true; changed = true; }
-  if(changed){
-    var row = pressedArrows.up ? 0 : (pressedArrows.down ? 1 : null);
-    var col = pressedArrows.left ? 0 : (pressedArrows.right ? 2 : 1);
-    if(row === null) row = 0;
-    if(pressedArrows.up || pressedArrows.down){
-      diveTo(row * 3 + col);
-    }
+  function tone(freq, start, dur, type, gainVal, glide) {
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, actx.currentTime + start);
+    if (glide) osc.frequency.linearRampToValueAtTime(glide, actx.currentTime + start + dur);
+    gain.gain.setValueAtTime(0, actx.currentTime + start);
+    gain.gain.linearRampToValueAtTime(gainVal, actx.currentTime + start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + start + dur);
+    osc.connect(gain).connect(actx.destination);
+    osc.start(actx.currentTime + start);
+    osc.stop(actx.currentTime + start + dur + 0.05);
   }
-});
-window.addEventListener("keyup", function(ev){
-  if(ev.code === "ArrowUp") pressedArrows.up = false;
-  if(ev.code === "ArrowDown") pressedArrows.down = false;
-  if(ev.code === "ArrowLeft") pressedArrows.left = false;
-  if(ev.code === "ArrowRight") pressedArrows.right = false;
-});
+  function noiseBurst(start, dur, gainVal, freq) {
+    const bufferSize = Math.floor(actx.sampleRate * dur);
+    const buffer = actx.createBuffer(1, bufferSize, actx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1);
+    const src = actx.createBufferSource();
+    src.buffer = buffer;
+    const filter = actx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = freq || 800;
+    const gain = actx.createGain();
+    gain.gain.setValueAtTime(0, actx.currentTime + start);
+    gain.gain.linearRampToValueAtTime(gainVal, actx.currentTime + start + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + start + dur);
+    src.connect(filter).connect(gain).connect(actx.destination);
+    src.start(actx.currentTime + start);
+  }
+  function playWhistle() {
+    if (!actx) return;
+    tone(2200, 0, 0.35, 'square', 0.12, 2600);
+    tone(2200, 0.4, 0.5, 'square', 0.12, 2000);
+  }
+  function playSave() {
+    if (!actx) return;
+    tone(660, 0, 0.1, 'triangle', 0.18);
+    tone(990, 0.08, 0.18, 'triangle', 0.18);
+    noiseBurst(0.1, 0.5, 0.06, 1800); // crowd cheer-ish
+  }
+  function playGoal() {
+    if (!actx) return;
+    tone(300, 0, 0.3, 'sawtooth', 0.15, 120);
+    noiseBurst(0.05, 0.9, 0.1, 500); // crowd groan
+  }
 
-function pointToZone(px, py){
-  if(px < goal.x) px = goal.x;
-  if(px > goal.x + goal.w - 1) px = goal.x + goal.w - 1;
-  if(py < goal.y) py = goal.y;
-  if(py > goal.y + goal.h - 1) py = goal.y + goal.h - 1;
-  var col = Math.floor((px - goal.x) / (goal.w / 3));
-  var row = Math.floor((py - goal.y) / (goal.h / 2));
-  col = Math.max(0, Math.min(2, col));
-  row = Math.max(0, Math.min(1, row));
-  return row * 3 + col;
-}
+  // ---------- Goal geometry ----------
+  const goal = { x: 150, y: 60, w: 600, h: 280 };
+  const zones = [
+    { cx: goal.x + 100, cy: goal.y + 70,  row: 0, col: 0 },
+    { cx: goal.x + 300, cy: goal.y + 70,  row: 0, col: 1 },
+    { cx: goal.x + 500, cy: goal.y + 70,  row: 0, col: 2 },
+    { cx: goal.x + 100, cy: goal.y + 210, row: 1, col: 0 },
+    { cx: goal.x + 300, cy: goal.y + 210, row: 1, col: 1 },
+    { cx: goal.x + 500, cy: goal.y + 210, row: 1, col: 2 },
+  ];
+  const centerX = goal.x + goal.w / 2;
+  const keeperIdle = { x: centerX, y: goal.y + goal.h - 40 };
 
-canvas.addEventListener("pointerdown", function(ev){
-  if(state === STATE.START) return;
-  var rect = canvas.getBoundingClientRect();
-  var x = ev.clientX - rect.left, y = ev.clientY - rect.top;
-  diveTo(pointToZone(x, y));
-});
+  // ---------- State ----------
+  let score = 0, streak = 0, best = 0;
+  let level = 1;
+  let running = false;
+  let keeper = { x: keeperIdle.x, y: keeperIdle.y, targetX: keeperIdle.x, targetY: keeperIdle.y, diveZone: -1, diving: false };
+  let round = null; // {targetZone, startT, duration, curveSign, curveMag, resolved}
+  let netRipple = { amp: 0, t: 0 };
+  let resultTimer = 0;
+  let idleSwayT = 0;
 
-/* ====================== ŞUT MANTIĞI ====================== */
-var baseDuration = 1150;
-function startRound(){
-  round += 1;
-  state = STATE.READY;
-  keeper.diving = false;
-  keeper.lastZone = -1;
-  var dur = Math.max(430, baseDuration - round * 35);
-  var targetIdx = Math.floor(Math.random() * 6);
-  var rc = zoneRowCol(targetIdx);
-  var targetPt = zoneCenter(rc.row, rc.col);
-  var startPt = { x: W / 2, y: goal.y + goal.h * 1.35 };
-  var curveAmt = Math.min(140, 26 + round * 6) * (Math.random() < 0.5 ? -1 : 1);
-  var ctrlPt = {
-    x: (startPt.x + targetPt.x) / 2 + curveAmt,
-    y: Math.min(startPt.y, targetPt.y) - 40 - Math.random() * 30
+  function newRound() {
+    const targetZone = Math.floor(Math.random() * 6);
+    const duration = Math.max(1300 - level * 85, 480);
+    const curveMag = Math.min(40 + level * 6, 150);
+    round = {
+      targetZone,
+      t0: performance.now(),
+      duration,
+      curveSign: Math.random() < 0.5 ? -1 : 1,
+      curveMag,
+      resolved: false,
+    };
+    keeper.diveZone = -1;
+    keeper.diving = false;
+    keeper.targetX = keeperIdle.x;
+    keeper.targetY = keeperIdle.y;
+  }
+
+  function diveTo(zoneIdx) {
+    if (!round || round.resolved) return;
+    keeper.diveZone = zoneIdx;
+    keeper.diving = true;
+    const z = zones[zoneIdx];
+    keeper.targetX = z.cx;
+    keeper.targetY = z.cy + 20;
+  }
+
+  const keyMap = {
+    'q': 0, '7': 0,
+    'w': 1, '8': 1, 'arrowup': 1,
+    'e': 2, '9': 2,
+    'a': 3, '1': 3, 'arrowleft': 3,
+    's': 4, '2': 4, 'arrowdown': 4,
+    'd': 5, '3': 5, 'arrowright': 5,
   };
-  ball = {
-    targetIdx: targetIdx, start: startPt, ctrl: ctrlPt, end: targetPt,
-    t0: performance.now() + 260, dur: dur, resolved:false
-  };
-  kickSound();
-  setTimeout(function(){ if(ball) state = STATE.SHOOT; }, 260);
-}
-
-function evaluateDive(zoneIdx){
-  if(!ball || ball.resolved) return;
-  var now = performance.now();
-  var progress = (now - ball.t0) / ball.dur;
-  if(progress < 0 || progress > 1.05) { } // dive too early/late still checked at resolve
-  ball.diveZoneAtInput = zoneIdx;
-  ball.diveProgressAtInput = progress;
-}
-
-function resolveShot(){
-  if(!ball || ball.resolved) return;
-  ball.resolved = true;
-  var saved = (ball.diveZoneAtInput === ball.targetIdx) &&
-              (ball.diveProgressAtInput !== undefined) &&
-              (ball.diveProgressAtInput <= 1.0) && (ball.diveProgressAtInput >= -0.2);
-  if(saved){
-    score += 1; streak += 1;
-    if(streak > best){ best = streak; try{ localStorage.setItem("kaleci_umut_best", String(best)); }catch(e){} }
-    flashMsg("KURTARDI!", "save");
-    saveSound();
-  } else {
-    streak = 0; misses += 1;
-    flashMsg("GOOOL!", "goal");
-    goalSound();
-    netImpulse = 1; netImpulseAt = performance.now();
-    shakeT = performance.now(); shakeMag = 10;
-  }
-  updateHud();
-  state = STATE.RESULT;
-  setTimeout(function(){
-    if(misses > 0 && misses % 3 === 0 && streak === 0 && !saved){
-      endGame();
-    } else {
-      startRound();
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k in keyMap) {
+      e.preventDefault();
+      diveTo(keyMap[k]);
     }
-  }, 900);
-}
+  });
 
-function endGame(){
-  state = STATE.OVER;
-  document.getElementById("finalScore").textContent = score;
-  document.getElementById("finalStreak").textContent = streak;
-  document.getElementById("finalBest").textContent = best;
-  document.getElementById("gameOverScreen").classList.add("show");
-}
-
-function flashMsg(text, cls){
-  var el = document.getElementById("msgFlash");
-  el.textContent = text;
-  el.className = cls;
-  void el.offsetWidth;
-  el.classList.add("show");
-  setTimeout(function(){ el.classList.remove("show"); }, 650);
-}
-
-function updateHud(){
-  document.getElementById("scoreVal").textContent = score;
-  document.getElementById("streakVal").textContent = streak;
-  document.getElementById("bestVal").textContent = best;
-}
-
-/* ====================== ÇİZİM ====================== */
-function bezier(p0, p1, p2, t){
-  var mt = 1 - t;
-  return {
-    x: mt*mt*p0.x + 2*mt*t*p1.x + t*t*p2.x,
-    y: mt*mt*p0.y + 2*mt*t*p1.y + t*t*p2.y
-  };
-}
-
-function drawField(){
-  ctx.fillStyle = "#1a7a33";
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "rgba(255,255,255,.35)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(W/2, goal.y + goal.h * 2.1, goal.w * 0.62, Math.PI * 1.12, Math.PI * 1.88);
-  ctx.stroke();
-  for(var i=0;i<10;i++){
-    ctx.fillStyle = i % 2 === 0 ? "rgba(0,0,0,.035)" : "rgba(255,255,255,.02)";
-    ctx.fillRect(0, i * (H/10), W, H/10);
-  }
-}
-
-function drawGoalFrame(){
-  var postW = 8;
-  ctx.fillStyle = "#f5f5f5";
-  ctx.fillRect(goal.x - postW, goal.y - postW, postW, goal.h + postW*2);
-  ctx.fillRect(goal.x + goal.w, goal.y - postW, postW, goal.h + postW*2);
-  ctx.fillRect(goal.x - postW, goal.y - postW, goal.w + postW*2, postW);
-}
-
-function drawNet(){
-  var now = performance.now();
-  var decay = Math.max(0, 1 - (now - netImpulseAt) / 900);
-  var imp = netImpulse * decay;
-  var cols = 11, rows = 7;
-  ctx.strokeStyle = "rgba(255,255,255,.55)";
-  ctx.lineWidth = 1;
-  var depthShift = goal.h * 0.06;
-
-  for(var c=0;c<=cols;c++){
-    ctx.beginPath();
-    var px = goal.x + (goal.w/cols)*c;
-    for(var r=0;r<=rows;r++){
-      var py = goal.y + (goal.h/rows)*r;
-      var sway = Math.sin(now/260 + c*0.6) * 2 * (0.3 + 0.7*imp) + Math.sin(now/180 + r*0.8 + c) * imp * 6;
-      var depth = (py - goal.y)/goal.h;
-      if(r===0) ctx.moveTo(px + sway, py + depth*depthShift);
-      else ctx.lineTo(px + sway, py + depth*depthShift);
+  function pointerToZone(px, py) {
+    let best = 0, bestD = Infinity;
+    for (let i = 0; i < zones.length; i++) {
+      const dx = zones[i].cx - px, dy = zones[i].cy - py;
+      const d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = i; }
     }
-    ctx.stroke();
+    return best;
   }
-  for(var r2=0;r2<=rows;r2++){
-    ctx.beginPath();
-    var py2 = goal.y + (goal.h/rows)*r2;
-    for(var c2=0;c2<=cols;c2++){
-      var px2 = goal.x + (goal.w/cols)*c2;
-      var sway2 = Math.sin(now/260 + c2*0.6) * 2 * (0.3 + 0.7*imp) + Math.sin(now/180 + r2*0.8 + c2) * imp * 6;
-      var depth2 = (py2 - goal.y)/goal.h;
-      if(c2===0) ctx.moveTo(px2 + sway2, py2 + depth2*depthShift);
-      else ctx.lineTo(px2 + sway2, py2 + depth2*depthShift);
-    }
-    ctx.stroke();
+  function canvasPointFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    const cx = (e.clientX !== undefined) ? e.clientX : (e.touches && e.touches[0].clientX);
+    const cy = (e.clientY !== undefined) ? e.clientY : (e.touches && e.touches[0].clientY);
+    const x = (cx - rect.left) * (W / rect.width);
+    const y = (cy - rect.top) * (H / rect.height);
+    return { x, y };
   }
-}
+  function handlePointer(e) {
+    if (!running) return;
+    e.preventDefault();
+    const p = canvasPointFromEvent(e);
+    diveTo(pointerToZone(p.x, p.y));
+  }
+  canvas.addEventListener('mousedown', handlePointer);
+  canvas.addEventListener('touchstart', handlePointer, { passive: false });
 
-function drawZoneHints(){
-  if(state !== STATE.READY && state !== STATE.SHOOT) return;
-  ctx.save();
-  ctx.globalAlpha = 0.12;
-  for(var i=0;i<6;i++){
-    var rc = zoneRowCol(i);
-    ctx.strokeStyle = "#fff";
+  // ---------- Drawing ----------
+  function drawField() {
+    ctx.fillStyle = '#245a28';
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.globalAlpha = 0.15;
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 10; i++) {
+      if (i % 2 === 0) ctx.fillRect(0, i * (H/10), W, H/10);
+    }
+    ctx.restore();
+  }
+
+  function drawNet() {
+    const t = netRipple.t;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(goal.x + (goal.w/3)*rc.col, goal.y + (goal.h/2)*rc.row, goal.w/3, goal.h/2);
-  }
-  ctx.restore();
-}
-
-function drawKeeper(){
-  var now = performance.now();
-  var x, y, tilt = 0, stretch = 1;
-  if(keeper.diving){
-    var p = Math.min(1, (now - keeper.diveStart) / keeper.diveDur);
-    var ease = 1 - Math.pow(1-p, 3);
-    var idle = keeperIdlePos();
-    x = idle.x + (keeper.targetX - idle.x) * ease;
-    y = idle.y + (keeper.targetY - idle.y) * ease;
-    tilt = (keeper.col < 1 ? -1 : (keeper.col > 1 ? 1 : 0)) * ease * 0.9;
-    if(keeper.row === 0) y -= ease * 10;
-    stretch = 1 + ease * 0.15;
-    if(p >= 1 && now - keeper.diveStart > keeper.diveDur + 650){
-      keeper.diving = false;
+    const cols = 14, rows = 8;
+    const amp = netRipple.amp;
+    ctx.beginPath();
+    for (let c = 0; c <= cols; c++) {
+      const x = goal.x + (goal.w / cols) * c;
+      ctx.moveTo(x, goal.y);
+      for (let r = 0; r <= rows; r++) {
+        const y = goal.y + (goal.h / rows) * r;
+        const sway = Math.sin(idleSwayT * 1.6 + c * 0.6) * 1.5 + amp * Math.sin(y * 0.05 + t * 10) * Math.exp(-t * 2.2);
+        ctx.lineTo(x + sway, y);
+      }
     }
-  } else {
-    var idle2 = keeperIdlePos();
-    x = idle2.x; y = idle2.y;
+    for (let r = 0; r <= rows; r++) {
+      const y = goal.y + (goal.h / rows) * r;
+      ctx.moveTo(goal.x, y);
+      for (let c = 0; c <= cols; c++) {
+        const x = goal.x + (goal.w / cols) * c;
+        const sway = Math.sin(idleSwayT * 1.6 + c * 0.6) * 1.5 + amp * Math.sin(y * 0.05 + t * 10) * Math.exp(-t * 2.2);
+        ctx.lineTo(x + sway, y);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(tilt * 0.6);
-  ctx.scale(stretch, 1/Math.max(1,stretch*0.3+0.7));
-
-  var scaleUnit = Math.max(26, goal.w * 0.075);
-
-  // golge
-  ctx.fillStyle = "rgba(0,0,0,.25)";
-  ctx.beginPath();
-  ctx.ellipse(0, scaleUnit*1.55, scaleUnit*0.9, scaleUnit*0.28, 0, 0, Math.PI*2);
-  ctx.fill();
-
-  // bacaklar
-  ctx.strokeStyle = "#1e2b45";
-  ctx.lineWidth = scaleUnit*0.28;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(-scaleUnit*0.28, scaleUnit*0.5); ctx.lineTo(-scaleUnit*0.42, scaleUnit*1.45);
-  ctx.moveTo(scaleUnit*0.28, scaleUnit*0.5); ctx.lineTo(scaleUnit*0.42, scaleUnit*1.45);
-  ctx.stroke();
-
-  // kollar (dalış sırasında açılır)
-  var armSpread = keeper.diving ? scaleUnit*1.5 : scaleUnit*0.9;
-  ctx.strokeStyle = "#ff6a1f";
-  ctx.lineWidth = scaleUnit*0.26;
-  ctx.beginPath();
-  ctx.moveTo(-scaleUnit*0.5, -scaleUnit*0.1); ctx.lineTo(-armSpread, -scaleUnit*0.55);
-  ctx.moveTo(scaleUnit*0.5, -scaleUnit*0.1); ctx.lineTo(armSpread, -scaleUnit*0.55);
-  ctx.stroke();
-  ctx.fillStyle = "#ffd8b0";
-  ctx.beginPath(); ctx.arc(-armSpread, -scaleUnit*0.55, scaleUnit*0.16, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(armSpread, -scaleUnit*0.55, scaleUnit*0.16, 0, Math.PI*2); ctx.fill();
-
-  // gövde / forma (1 numara)
-  ctx.fillStyle = "#ff6a1f";
-  roundRect(ctx, -scaleUnit*0.52, -scaleUnit*0.65, scaleUnit*1.04, scaleUnit*1.15, scaleUnit*0.3);
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "800 " + (scaleUnit*0.7) + "px Arial";
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText("1", 0, -scaleUnit*0.05);
-
-  // baş
-  ctx.fillStyle = "#ffd8b0";
-  ctx.beginPath(); ctx.arc(0, -scaleUnit*0.95, scaleUnit*0.34, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = "#3a2318";
-  ctx.beginPath(); ctx.arc(0, -scaleUnit*1.08, scaleUnit*0.3, Math.PI, Math.PI*2); ctx.fill();
-
-  ctx.restore();
-
-  // isim etiketi - başın üstünde, dönüşten etkilenmesin diye ayrı çiziliyor
-  var headY = y - scaleUnit*1.55 - (keeper.diving ? 6 : 0);
-  ctx.save();
-  ctx.font = "700 " + Math.max(11, scaleUnit*0.34) + "px Arial";
-  ctx.textAlign = "center";
-  var label = "UMUT TANRIVERDİ";
-  var tw = ctx.measureText(label).width;
-  ctx.fillStyle = "rgba(0,0,0,.45)";
-  roundRect(ctx, x - tw/2 - 8, headY - scaleUnit*0.36, tw + 16, scaleUnit*0.5, 8);
-  ctx.fill();
-  ctx.fillStyle = "#ffd84d";
-  ctx.textBaseline = "middle";
-  ctx.fillText(label, x, headY - scaleUnit*0.12);
-  ctx.restore();
-}
-
-function roundRect(c, x, y, w, h, r){
-  c.beginPath();
-  c.moveTo(x+r, y);
-  c.arcTo(x+w, y, x+w, y+h, r);
-  c.arcTo(x+w, y+h, x, y+h, r);
-  c.arcTo(x, y+h, x, y, r);
-  c.arcTo(x, y, x+w, y, r);
-  c.closePath();
-}
-
-function drawBall(){
-  if(!ball) return;
-  var now = performance.now();
-  var t = (now - ball.t0) / ball.dur;
-  if(t < 0) t = 0;
-  if(t > 1) t = 1;
-  var pos = bezier(ball.start, ball.ctrl, ball.end, t);
-  var wobble = Math.sin(t * Math.PI * 6) * (1 - t) * 6;
-  var r = Math.max(7, goal.w * 0.028) * (1.4 - 0.4*t);
-  ctx.save();
-  ctx.translate(pos.x + wobble, pos.y);
-  ctx.rotate(now/120);
-  ctx.fillStyle = "#fff";
-  ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
-  ctx.strokeStyle = "#222"; ctx.lineWidth = Math.max(1, r*0.18);
-  ctx.beginPath(); ctx.moveTo(-r,0); ctx.lineTo(r,0); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(0,-r); ctx.lineTo(0,r); ctx.stroke();
-  ctx.restore();
-
-  if(t >= 1 && !ball.resolved){
-    resolveShot();
+  function drawPosts() {
+    ctx.save();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 8;
+    ctx.lineJoin = 'round';
+    ctx.strokeRect(goal.x, goal.y, goal.w, goal.h);
+    ctx.restore();
   }
-}
 
-/* ====================== ANA DÖNGÜ ====================== */
-function loop(){
+  function drawKeeper() {
+    const { x, y } = keeper;
+    const z = keeper.diveZone >= 0 ? zones[keeper.diveZone] : null;
+    let stretchX = 0, stretchY = 0, angle = 0;
+    if (z && keeper.diving) {
+      const dx = z.cx - keeperIdle.x;
+      angle = Math.max(-0.9, Math.min(0.9, dx / 260));
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle * 0.6);
+
+    // label above head
+    ctx.save();
+    ctx.rotate(-angle * 0.6);
+    ctx.font = 'bold 13px Segoe UI, Arial';
+    ctx.textAlign = 'center';
+    const label = 'UMUT TANRIVERDİ';
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(-tw/2 - 6, -70, tw + 12, 18);
+    ctx.fillStyle = '#ffe066';
+    ctx.fillText(label, 0, -57);
+    ctx.restore();
+
+    // legs
+    ctx.fillStyle = '#222';
+    ctx.fillRect(-10, 18, 8, 22);
+    ctx.fillRect(2, 18, 8, 22);
+
+    // body jersey
+    ctx.fillStyle = '#39ff6a';
+    ctx.strokeStyle = '#1a7a33';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-16, -18, 32, 38, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // number 1
+    ctx.fillStyle = '#07140a';
+    ctx.font = 'bold 18px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('1', 0, 2);
+
+    // arms (reach toward dive direction)
+    const armSpread = z ? 30 : 14;
+    ctx.strokeStyle = '#39ff6a';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-14, -10); ctx.lineTo(-14 - armSpread, -14 - (z ? 10 : 0));
+    ctx.moveTo(14, -10); ctx.lineTo(14 + armSpread, -14 - (z ? 10 : 0));
+    ctx.stroke();
+    // gloves
+    ctx.fillStyle = '#ffe066';
+    ctx.beginPath();
+    ctx.arc(-14 - armSpread, -14 - (z ? 10 : 0), 6, 0, 7);
+    ctx.arc(14 + armSpread, -14 - (z ? 10 : 0), 6, 0, 7);
+    ctx.fill();
+
+    // head
+    ctx.fillStyle = '#e8b382';
+    ctx.beginPath();
+    ctx.arc(0, -32, 13, 0, Math.PI * 2);
+    ctx.fill();
+    // cap
+    ctx.fillStyle = '#1a7a33';
+    ctx.beginPath();
+    ctx.arc(0, -36, 13, Math.PI, 0);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function ballPosition(round, now) {
+    const t = Math.min(1, (now - round.t0) / round.duration);
+    const z = zones[round.targetZone];
+    const startX = centerX, startY = H - 60;
+    const endX = z.cx, endY = z.cy;
+    const ease = t; // linear timing feels more "shot-like"
+    const curve = round.curveSign * round.curveMag * Math.sin(ease * Math.PI);
+    const x = startX + (endX - startX) * ease + curve;
+    const y = startY + (endY - startY) * ease;
+    const scale = 1 - ease * 0.55;
+    return { x, y, t, scale };
+  }
+
+  function drawBall(bx, by, scale, now) {
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(now * 0.02);
+    const r = 12 * scale;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.strokeStyle = '#222';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = '#222';
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(bx, H - 55, 20 * scale, 6 * scale, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // ---------- Banner / HUD ----------
+  const bannerEl = document.getElementById('banner');
+  function showBanner(text, cls) {
+    bannerEl.textContent = text;
+    bannerEl.className = cls + ' show';
+    clearTimeout(showBanner._t);
+    showBanner._t = setTimeout(() => bannerEl.classList.remove('show'), 850);
+  }
+  const hudScore = document.getElementById('hudScore');
+  const hudStreak = document.getElementById('hudStreak');
+  const hudBest = document.getElementById('hudBest');
+  function updateHud() {
+    hudScore.textContent = score;
+    hudStreak.textContent = streak;
+    hudBest.textContent = best;
+  }
+
+  function resolveRound() {
+    round.resolved = true;
+    const saved = keeper.diveZone === round.targetZone;
+    if (saved) {
+      score += 1; streak += 1; best = Math.max(best, streak);
+      level = 1 + Math.floor(score / 3);
+      showBanner('KURTARDIN!', 'save');
+      playSave();
+      netRipple.amp = 6; netRipple.t = 0;
+    } else {
+      streak = 0;
+      showBanner('GOOOL!', 'goal');
+      playGoal();
+      netRipple.amp = 14; netRipple.t = 0;
+    }
+    updateHud();
+    resultTimer = 1;
+  }
+
+  // ---------- Main loop ----------
+  let lastTime = performance.now();
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    idleSwayT += dt;
+    if (netRipple.amp > 0) {
+      netRipple.t += dt;
+      if (netRipple.t > 1.6) netRipple.amp = 0;
+    }
+
+    drawField();
+    drawNet();
+    drawPosts();
+
+    // keeper movement toward target
+    keeper.x += (keeper.targetX - keeper.x) * Math.min(1, dt * 10);
+    keeper.y += (keeper.targetY - keeper.y) * Math.min(1, dt * 10);
+
+    if (running) {
+      if (resultTimer > 0) {
+        resultTimer -= dt;
+        if (resultTimer <= 0) {
+          newRound();
+        }
+      } else if (round) {
+        const b = ballPosition(round, now);
+        if (!round.resolved) {
+          drawKeeper();
+          drawBall(b.x, b.y, b.scale, now);
+          if (b.t >= 1) resolveRound();
+        } else {
+          drawKeeper();
+        }
+      }
+    } else {
+      drawKeeper();
+    }
+
+    ctx.save();
+    ctx.font = 'bold 13px Segoe UI, Arial';
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.textAlign = 'center';
+    if (running && level) {
+      ctx.fillText('Seviye ' + level, W/2, H - 14);
+    }
+    ctx.restore();
+  }
   requestAnimationFrame(loop);
-  var now = performance.now();
-  var shakeX = 0, shakeY = 0;
-  if(shakeT && now - shakeT < 260){
-    var m = shakeMag * (1 - (now-shakeT)/260);
-    shakeX = (Math.random()-0.5) * m;
-    shakeY = (Math.random()-0.5) * m;
-  }
-  ctx.save();
-  ctx.translate(shakeX, shakeY);
-  drawField();
-  drawNet();
-  drawGoalFrame();
-  drawZoneHints();
-  drawKeeper();
-  if(state === STATE.READY || state === STATE.SHOOT || state === STATE.RESULT) drawBall();
-  ctx.restore();
-}
 
-/* ====================== BAŞLAT ====================== */
-document.getElementById("startBtn").addEventListener("click", function(){
-  ensureAudio();
-  document.getElementById("startScreen").style.display = "none";
-  document.getElementById("hud").style.display = "flex";
-  document.getElementById("pauseHint").style.display = "block";
-  score = 0; streak = 0; misses = 0; round = 0;
-  updateHud();
-  whistleSound();
-  startRound();
-});
-
-document.getElementById("retryBtn").addEventListener("click", function(){
-  document.getElementById("gameOverScreen").classList.remove("show");
-  score = 0; streak = 0; misses = 0; round = 0;
-  updateHud();
-  whistleSound();
-  startRound();
-});
-
-resize();
-requestAnimationFrame(loop);
+  // ---------- Start / How-to ----------
+  const startScreen = document.getElementById('startScreen');
+  const howto = document.getElementById('howto');
+  document.getElementById('btnHow').addEventListener('click', () => {
+    howto.classList.toggle('hidden');
+  });
+  document.getElementById('btnCloseHow').addEventListener('click', () => {
+    howto.classList.add('hidden');
+  });
+  document.getElementById('btnStart').addEventListener('click', () => {
+    ensureAudio();
+    startScreen.classList.add('hidden');
+    running = true;
+    score = 0; streak = 0; level = 1;
+    updateHud();
+    playWhistle();
+    newRound();
+  });
 })();
 </script>
 </body>
